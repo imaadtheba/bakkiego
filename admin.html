@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F0E8">
+  <meta name="robots" content="noindex, nofollow">
+  <title>BakkieGo Ops</title>
+  <style>
+    *, *::before, *::after {
+      margin: 0; padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #F5F0E8;
+      color: #1A1A2E;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      padding: 16px;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 40px;
+    }
+
+    /* ── Header ── */
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #1B4332;
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .conn-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6B7280;
+    }
+    .conn-dot::before {
+      content: '';
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #8896A5;
+    }
+    .conn-dot.live::before   { background: #16A34A; }
+    .conn-dot.down::before   { background: #D32F2F; }
+
+    .btn-sound {
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      color: #1A1A2E;
+      cursor: pointer;
+    }
+    .btn-sound.on { border-color: #FF6D00; color: #FF6D00; }
+    .btn-sound:active { opacity: 0.7; }
+
+    /* ── Stats bar ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .stat {
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: #1A1A2E;
+      line-height: 1.1;
+    }
+    .stat-num.hot { color: #D32F2F; }
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #6B7280;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 4px;
+    }
+
+    /* ── Section headings ── */
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1B4332;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-count {
+      background: #1B4332;
+      color: #fff;
+      border-radius: 20px;
+      font-size: 11px;
+      padding: 2px 8px;
+      font-weight: 700;
+    }
+    .section-title.urgent .section-count { background: #FF6D00; }
+
+    /* ── Cards ── */
+    .card {
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card.unmatched { border-color: #FFD9B8; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .card-area { font-size: 17px; font-weight: 800; color: #1A1A2E; }
+    .card-addr { font-size: 13px; color: #6B7280; margin-top: 2px; }
+
+    .card-price {
+      font-size: 20px;
+      font-weight: 800;
+      color: #1B4332;
+      white-space: nowrap;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 13px;
+      color: #4B5563;
+      margin: 8px 0;
+    }
+    .meta-row b { color: #1A1A2E; font-weight: 700; }
+
+    .elapsed { font-weight: 800; }
+    .elapsed.neutral { color: #6B7280; }
+    .elapsed.warn    { color: #FF6D00; }
+    .elapsed.danger  { color: #D32F2F; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      color: #fff;
+    }
+    .badge.countered   { background: #7C3AED; }
+    .badge.accepted    { background: #2563EB; }
+    .badge.moving      { background: #16A34A; }
+
+    .stuck {
+      color: #D32F2F;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── Actions ── */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-wa      { background: #25D366; color: #fff; }
+    .btn-orange  { background: #FF6D00; color: #1A1A2E; }
+    .btn-danger  { background: #fff; border: 2px solid #EF4444; color: #EF4444; }
+    .btn-tel     { background: #1B4332; color: #fff; }
+
+    .assign-row {
+      display: flex;
+      gap: 8px;
+      flex: 1 1 100%;
+      margin-top: 4px;
+    }
+    .assign-select {
+      flex: 1;
+      border: 2px solid #E8EDF2;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: #1A1A2E;
+      min-width: 0;
+    }
+
+    /* ── Drivers ── */
+    .driver-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .driver-card.online { border-color: #16A34A; }
+    .online-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #C4CDD5; flex-shrink: 0;
+    }
+    .driver-card.online .online-dot { background: #16A34A; }
+    .driver-body { flex: 1; min-width: 0; }
+    .driver-name { font-size: 15px; font-weight: 800; }
+    .driver-name .tag {
+      font-size: 10px; font-weight: 700; color: #16A34A;
+      text-transform: uppercase; letter-spacing: 0.4px; margin-left: 6px;
+    }
+    .driver-veh { font-size: 12px; color: #6B7280; margin-top: 2px; }
+    .driver-acts { display: flex; gap: 8px; flex-shrink: 0; }
+    .icon-btn {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; font-size: 18px;
+      border: none; cursor: pointer;
+    }
+
+    /* ── Collapsible finished ── */
+    .collapsible-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #1B4332;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .collapsible-body { margin-top: 12px; }
+    .fin-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid #E8EDF2;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .fin-status {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .fin-status.completed { color: #16A34A; }
+    .fin-status.cancelled { color: #D32F2F; }
+
+    .empty {
+      text-align: center;
+      color: #8896A5;
+      font-size: 14px;
+      padding: 18px;
+      background: #fff;
+      border: 2px dashed #E8EDF2;
+      border-radius: 16px;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    window.supabase = window.supabase.createClient(
+      'https://jtemxqxzgdboxknpfesb.supabase.co',
+      'sb_publishable_Da9LJuPKvJoqv_yojX5OSA_oQie51hs'
+    );
+  </script>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div class="top-title">BakkieGo Ops</div>
+    <div class="top-actions">
+      <span class="conn-dot" id="conn">Connecting…</span>
+      <button class="btn-sound" id="sound-btn" onclick="enableSound()">🔕 Enable sound</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div>
+    <div class="section-title urgent">Unmatched jobs <span class="section-count" id="count-unmatched">0</span></div>
+    <div id="unmatched"></div>
+  </div>
+
+  <div>
+    <div class="section-title">Active jobs <span class="section-count" id="count-active">0</span></div>
+    <div id="active"></div>
+  </div>
+
+  <div>
+    <div class="section-title">Drivers <span class="section-count" id="count-drivers">0</span></div>
+    <div id="drivers"></div>
+  </div>
+
+  <div>
+    <div class="collapsible-head" id="fin-head" onclick="toggleFinished()">
+      <span>Today's finished jobs</span>
+      <span id="fin-chevron">▸</span>
+    </div>
+    <div class="collapsible-body" id="finished" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+/* ── Access gate (temporary speed bump, not real security) ── */
+function checkAuth() {
+  if (sessionStorage.getItem('admin_ok') === '1') return true;
+  const entry = prompt('BakkieGo admin — enter password');
+  if (entry === 'bakkiego2026') {
+    sessionStorage.setItem('admin_ok', '1');
+    return true;
+  }
+  window.location.replace('index.html');
+  return false;
+}
+
+/* ── Helpers ── */
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// SA number → wa.me format: 0XXXXXXXXX → 27XXXXXXXXX; 27… stays; strip everything non-digit.
+function waNumber(phone) {
+  if (!phone) return '';
+  let p = String(phone).replace(/\D/g, '');
+  if (p.startsWith('27')) return p;
+  if (p.startsWith('0'))  return '27' + p.slice(1);
+  return p;
+}
+
+function waLink(phone, message) {
+  const num = waNumber(phone);
+  if (!num) return null;
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+}
+
+// Midnight today in SAST (UTC+2), returned as a UTC ISO string.
+function midnightSASTISO() {
+  const sastNow = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const y = sastNow.getUTCFullYear(), m = sastNow.getUTCMonth(), d = sastNow.getUTCDate();
+  return new Date(Date.UTC(y, m, d, 0, 0, 0) - 2 * 60 * 60 * 1000).toISOString();
+}
+
+function elapsed(fromISO) {
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(fromISO).getTime()) / 60000));
+  let text;
+  if (mins < 60) text = mins + 'm';
+  else text = Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm';
+  return { mins, text };
+}
+
+function elapsedClass(mins) {
+  if (mins > 10) return 'danger';
+  if (mins >= 5) return 'warn';
+  return 'neutral';
+}
+
+/* ── State ── */
+let jobs = [];        // live jobs (posted, countered, accepted, on_the_way, in_progress)
+let finished = [];    // completed/cancelled today
+let drivers = [];     // role = driver
+let seenUnmatched = null;   // Set of unmatched job ids seen so far (null until first load)
+let finishedOpen = false;
+
+/* ── Sound + title flash ── */
+const BASE_TITLE = 'BakkieGo Ops';
+let audioCtx = null;
+let soundEnabled = false;
+let newJobCount = 0;
+let flashTimer = null;
+
+function enableSound() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+    soundEnabled = true;
+    playBeep();
+    const btn = document.getElementById('sound-btn');
+    btn.textContent = '🔔 Sound on';
+    btn.classList.add('on');
+  } catch (e) { console.warn('[sound] enable failed', e); }
+}
+
+function playBeep() {
+  if (!soundEnabled || !audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(880, audioCtx.currentTime);
+    o.frequency.setValueAtTime(1175, audioCtx.currentTime + 0.15);
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+    o.start();
+    o.stop(audioCtx.currentTime + 0.5);
+  } catch (e) { console.warn('[sound] beep failed', e); }
+}
+
+function flashTitle() {
+  if (flashTimer) return;
+  let on = false;
+  flashTimer = setInterval(() => {
+    document.title = on ? BASE_TITLE : `(${newJobCount}) New job — BakkieGo`;
+    on = !on;
+  }, 1000);
+}
+
+function clearFlash() {
+  if (flashTimer) { clearInterval(flashTimer); flashTimer = null; }
+  newJobCount = 0;
+  document.title = BASE_TITLE;
+}
+
+function notifyNewJobs(n) {
+  newJobCount += n;
+  playBeep();
+  if (document.visibilityState !== 'visible') flashTitle();
+}
+
+/* ── Data ── */
+async function loadAll() {
+  const midnight = midnightSASTISO();
+  const joins = '*, trader:users!trader_id(name, phone), driver:users!driver_id(name, phone, vehicle_model, vehicle_colour, vehicle_plate)';
+
+  const [liveRes, finRes, drvRes] = await Promise.all([
+    supabase.from('jobs').select(joins)
+      .in('status', ['posted', 'countered', 'accepted', 'on_the_way', 'in_progress'])
+      .order('created_at', { ascending: true }),
+    supabase.from('jobs').select(joins)
+      .in('status', ['completed', 'cancelled'])
+      .gte('completed_at', midnight)
+      .order('completed_at', { ascending: false }),
+    supabase.from('users').select('id, name, phone, online, vehicle_model, vehicle_colour, vehicle_plate')
+      .eq('role', 'driver')
+  ]);
+
+  if (liveRes.error) { console.warn('[load] live jobs error', liveRes.error); return; }
+  jobs     = liveRes.data || [];
+  finished = finRes.data || [];
+  drivers  = (drvRes.data || []).sort((a, b) =>
+    (b.online === true) - (a.online === true) || (a.name || '').localeCompare(b.name || ''));
+
+  detectNewUnmatched();
+  render();
+}
+
+function detectNewUnmatched() {
+  const currentUnmatched = jobs
+    .filter(j => j.status === 'posted' && !j.driver_id)
+    .map(j => j.id);
+  if (seenUnmatched === null) {
+    // First load — establish baseline, don't alert for existing jobs.
+    seenUnmatched = new Set(currentUnmatched);
+    return;
+  }
+  const fresh = currentUnmatched.filter(id => !seenUnmatched.has(id));
+  if (fresh.length > 0) notifyNewJobs(fresh.length);
+  seenUnmatched = new Set(currentUnmatched);
+}
+
+/* ── Render ── */
+function render() {
+  const unmatched = jobs.filter(j => j.status === 'posted' && !j.driver_id);
+  const active    = jobs.filter(j => ['countered', 'accepted', 'on_the_way', 'in_progress'].includes(j.status));
+  const onlineCount = drivers.filter(d => d.online).length;
+  const completedToday = finished.filter(j => j.status === 'completed').length;
+  const cancelledToday = finished.filter(j => j.status === 'cancelled').length;
+
+  // Stats
+  document.getElementById('stats').innerHTML = [
+    statTile(active.length, 'Active'),
+    statTile(unmatched.length, 'Unmatched', unmatched.length > 0),
+    statTile(onlineCount, 'Drivers online'),
+    statTile(completedToday, 'Completed today'),
+    statTile(cancelledToday, 'Cancelled today'),
+  ].join('');
+
+  document.getElementById('count-unmatched').textContent = unmatched.length;
+  document.getElementById('count-active').textContent    = active.length;
+  document.getElementById('count-drivers').textContent   = drivers.length;
+
+  renderUnmatched(unmatched);
+  renderActive(active);
+  renderDrivers(unmatched[0] || null);
+  renderFinished();
+}
+
+function statTile(num, label, hot) {
+  return `<div class="stat"><div class="stat-num${hot ? ' hot' : ''}">${num}</div><div class="stat-label">${label}</div></div>`;
+}
+
+function renderUnmatched(list) {
+  const el = document.getElementById('unmatched');
+  if (list.length === 0) { el.innerHTML = `<div class="empty">No unmatched jobs — all caught up ✅</div>`; return; }
+
+  el.innerHTML = list.map(job => {
+    const e = elapsed(job.created_at);
+    const price = job.offer_price;
+    const trader = job.trader || {};
+    const waTrader = waLink(trader.phone, "Hi, this is BakkieGo — we're finding you a driver now.");
+
+    const driverOpts = drivers.map(d =>
+      `<option value="${d.id}">${esc(d.name || 'Driver')}${d.online ? ' — online' : ''}</option>`
+    ).join('');
+
+    return `<div class="card unmatched">
+      <div class="card-top">
+        <div>
+          <div class="card-area">${esc(job.area || 'Unknown area')}</div>
+          <div class="card-addr">${esc(job.address || '')}</div>
+        </div>
+        <div class="card-price">R${Number(price || 0).toLocaleString()}</div>
+      </div>
+      <div class="meta-row">
+        <span>Load: <b>${esc(job.load_size || '—')}</b></span>
+        <span>Waiting: <span class="elapsed ${elapsedClass(e.mins)}">${e.text}</span></span>
+      </div>
+      <div class="meta-row">
+        <span>Trader: <b>${esc(trader.name || '—')}</b></span>
+        <span>${esc(trader.phone || '')}</span>
+      </div>
+      <div class="actions">
+        ${waTrader ? `<a class="btn btn-wa" href="${waTrader}" target="_blank" rel="noopener">💬 WhatsApp trader</a>` : ''}
+        <button class="btn btn-danger" onclick="cancelJob('${job.id}')">Cancel job</button>
+        <div class="assign-row">
+          <select class="assign-select" id="assign-${job.id}">
+            <option value="">Assign driver…</option>
+            ${driverOpts}
+          </select>
+          <button class="btn btn-orange" onclick="assignDriver('${job.id}')">Assign</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderActive(list) {
+  const el = document.getElementById('active');
+  if (list.length === 0) { el.innerHTML = `<div class="empty">No active jobs right now</div>`; return; }
+
+  el.innerHTML = list.map(job => {
+    const e = elapsed(job.updated_at || job.created_at);
+    const stuck = e.mins > 30;
+    const price = job.counter_price || job.offer_price;
+    const trader = job.trader || {};
+    const driver = job.driver || {};
+    const badge = job.status === 'countered' ? 'countered'
+      : job.status === 'accepted' ? 'accepted' : 'moving';
+    const badgeLabel = job.status.replace(/_/g, ' ');
+
+    const waTrader = waLink(trader.phone, "Hi, this is BakkieGo — checking in on your job.");
+    const waDriver = waLink(driver.phone, "Hi, this is BakkieGo — checking in on your current job.");
+
+    return `<div class="card">
+      <div class="card-top">
+        <div>
+          <div style="margin-bottom:6px"><span class="badge ${badge}">${esc(badgeLabel)}</span></div>
+          <div class="card-area">${esc(job.area || 'Unknown area')}</div>
+          <div class="card-addr">${esc(job.address || '')}</div>
+        </div>
+        <div class="card-price">R${Number(price || 0).toLocaleString()}</div>
+      </div>
+      <div class="meta-row">
+        <span>Trader: <b>${esc(trader.name || '—')}</b></span>
+        <span>Driver: <b>${esc(driver.name || '—')}</b></span>
+      </div>
+      <div class="meta-row">
+        <span>Updated: <span class="elapsed ${elapsedClass(e.mins)}">${e.text} ago</span></span>
+        ${stuck ? '<span class="stuck">⚠ Stuck?</span>' : ''}
+      </div>
+      <div class="actions">
+        ${waTrader ? `<a class="btn btn-wa" href="${waTrader}" target="_blank" rel="noopener">💬 Trader</a>` : ''}
+        ${waDriver ? `<a class="btn btn-wa" href="${waDriver}" target="_blank" rel="noopener">💬 Driver</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDrivers(oldestUnmatched) {
+  const el = document.getElementById('drivers');
+  if (drivers.length === 0) { el.innerHTML = `<div class="empty">No drivers registered</div>`; return; }
+
+  let jobMsg = "Hi, this is BakkieGo — any jobs you can take right now?";
+  if (oldestUnmatched) {
+    const price = oldestUnmatched.offer_price;
+    jobMsg = `Hi, BakkieGo job available: ${oldestUnmatched.area || 'a pickup'}, ${oldestUnmatched.load_size || 'load'}, R${Number(price || 0).toLocaleString()}. Can you take it?`;
+  }
+
+  el.innerHTML = drivers.map(d => {
+    const veh = [d.vehicle_colour, d.vehicle_model, d.vehicle_plate].filter(Boolean).join(' · ');
+    const wa = waLink(d.phone, jobMsg);
+    const num = waNumber(d.phone);
+    return `<div class="driver-card${d.online ? ' online' : ''}">
+      <span class="online-dot"></span>
+      <div class="driver-body">
+        <div class="driver-name">${esc(d.name || 'Driver')}${d.online ? '<span class="tag">online</span>' : ''}</div>
+        <div class="driver-veh">${esc(veh || 'No vehicle details')}</div>
+      </div>
+      <div class="driver-acts">
+        ${num ? `<a class="icon-btn btn-tel" href="tel:${esc(d.phone)}" title="Call">📞</a>` : ''}
+        ${wa ? `<a class="icon-btn btn-wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp">💬</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFinished() {
+  const el = document.getElementById('finished');
+  document.querySelector('#fin-head span').textContent = `Today's finished jobs (${finished.length})`;
+  if (finished.length === 0) { el.innerHTML = `<div class="empty">Nothing finished yet today</div>`; return; }
+
+  el.innerHTML = finished.map(job => {
+    const price = job.counter_price || job.offer_price;
+    const driver = job.driver || {};
+    return `<div class="fin-row">
+      <div>
+        <div style="font-weight:700">${esc(job.area || 'Unknown area')}</div>
+        <div style="color:#6B7280;font-size:12px">${esc(driver.name || 'No driver')}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:800">R${Number(price || 0).toLocaleString()}</div>
+        <div class="fin-status ${job.status}">${esc(job.status)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleFinished() {
+  finishedOpen = !finishedOpen;
+  document.getElementById('finished').style.display = finishedOpen ? 'block' : 'none';
+  document.getElementById('fin-chevron').textContent = finishedOpen ? '▾' : '▸';
+}
+
+/* ── Actions ── */
+async function assignDriver(jobId) {
+  const sel = document.getElementById('assign-' + jobId);
+  const driverId = sel && sel.value;
+  if (!driverId) { alert('Pick a driver first.'); return; }
+  const driver = drivers.find(d => d.id === driverId);
+  const name = driver ? (driver.name || 'this driver') : 'this driver';
+  if (!confirm(`Assign ${name} to this job? The trader will be notified.`)) return;
+
+  const { error } = await supabase.from('jobs')
+    .update({ driver_id: driverId, status: 'accepted' })
+    .eq('id', jobId);
+  if (error) { alert('Failed to assign: ' + error.message); return; }
+  await loadAll();
+}
+
+async function cancelJob(jobId) {
+  if (!confirm('Cancel this job? This cannot be undone.')) return;
+  const { error } = await supabase.from('jobs')
+    .update({ status: 'cancelled', completed_at: new Date().toISOString(), cancelled_by: 'admin' })
+    .eq('id', jobId);
+  if (error) { alert('Failed to cancel: ' + error.message); return; }
+  await loadAll();
+}
+
+/* ── Realtime (same reliability pattern as other pages) ── */
+let realtimeChannel = null;
+let reconnectTimer  = null;
+let isReconnecting  = false;
+let isRefreshing    = false;
+
+function setConn(state) {
+  const el = document.getElementById('conn');
+  el.className = 'conn-dot' + (state === 'live' ? ' live' : state === 'down' ? ' down' : '');
+  el.textContent = state === 'live' ? 'Live' : state === 'down' ? 'Reconnecting…' : 'Connecting…';
+}
+
+async function setupRealtime() {
+  if (isReconnecting) { console.log('[realtime] setup already in progress — skipping'); return; }
+  isReconnecting = true;
+  try {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (realtimeChannel) {
+      const old = realtimeChannel;
+      realtimeChannel = null;
+      await supabase.removeChannel(old);
+    }
+    const channel = supabase.channel('admin-jobs');
+    realtimeChannel = channel;
+
+    channel
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'jobs' }, () => {
+        console.log('[realtime] job INSERT');
+        loadAll();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'jobs' }, () => {
+        console.log('[realtime] job UPDATE');
+        loadAll();
+      })
+      .subscribe((status, err) => {
+        console.log('[realtime] subscribe status:', status, 'error:', err || 'none');
+        if (channel !== realtimeChannel) { console.log('[realtime] stale channel callback ignored'); return; }
+        if (status === 'SUBSCRIBED') setConn('live');
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setConn('down');
+          scheduleReconnect();
+        }
+      });
+  } finally {
+    isReconnecting = false;
+  }
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  if (document.visibilityState !== 'visible') return;
+  console.log('[realtime] scheduling reconnect in 3s …');
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; setupRealtime(); }, 3000);
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    return;
+  }
+  clearFlash();
+  if (isRefreshing) return;
+  isRefreshing = true;
+  try {
+    await loadAll();
+    if (!realtimeChannel || realtimeChannel.state !== 'joined') {
+      console.log('[realtime] channel not subscribed — reconnecting');
+      await setupRealtime();
+    }
+  } catch (e) {
+    console.warn('[visibility] refresh failed:', e);
+  } finally {
+    isRefreshing = false;
+  }
+});
+
+window.addEventListener('focus', clearFlash);
+
+/* ── Init ── */
+function init() {
+  setConn('connecting');
+  loadAll();
+  setupRealtime();
+  // Poll users (online status) every 30s — users table may lack realtime.
+  setInterval(loadAll, 30000);
+}
+
+if (checkAuth()) { init(); }
+</script>
+</body>
+</html>
