@@ -258,6 +258,262 @@
       color: #6B7280;
       letter-spacing: 0.3px;
     }
+
+    /* ── Post-job form (shared with job-post.html) ── */
+    .form-title {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 20px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #6B7280;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    .route-card {
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      transition: border-color 0.2s;
+    }
+
+    .route-card:has(.address-input.error) { border-color: #FF6D00; }
+
+    .route-row {
+      display: flex;
+      align-items: flex-start;
+      padding: 16px 20px;
+    }
+
+    .route-row + .route-row { border-top: 1px solid #F0F4F8; }
+
+    .route-dot-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 16px;
+      margin-right: 14px;
+      flex-shrink: 0;
+      padding-top: 3px;
+    }
+
+    .route-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .route-dot--pickup  { background: #1B4332; }
+    .route-dot--dropoff { background: #FF6D00; }
+
+    .route-connector-line {
+      flex: 1;
+      width: 2px;
+      min-height: 28px;
+      background: #D1D9E0;
+      margin-top: 5px;
+    }
+
+    .route-row-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .route-row-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #8896A5;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .route-row-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1A1A2E;
+    }
+
+    .route-hint {
+      font-size: 12px;
+      color: #8896A5;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .address-input {
+      width: 100%;
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      padding: 18px 20px;
+      color: #1A1A2E;
+      font-size: 17px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .address-input::placeholder { color: #8896A5; }
+    .address-input:focus         { border-color: #FF6D00; }
+    .address-input.error         { border-color: #FF6D00; }
+
+    .route-card .address-input {
+      border: none;
+      border-radius: 0;
+      padding: 2px 0 0;
+      background: transparent;
+      font-size: 16px;
+    }
+
+    .route-card .address-input:focus { border-color: transparent; }
+    .route-card .address-input.error { border-color: transparent; }
+
+    .price-suggestion-banner {
+      background: #F0FFF4;
+      border: 1px solid #FF6D00;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .suggestion-label {
+      font-size: 12px;
+      color: #6B7280;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .suggestion-price {
+      font-size: 28px;
+      font-weight: 700;
+      color: #00C853;
+      margin-bottom: 2px;
+    }
+
+    .suggestion-note {
+      font-size: 11px;
+      color: #8896A5;
+    }
+
+    .load-size-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .load-option {
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      padding: 14px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.2s, background 0.2s;
+      font-family: inherit;
+    }
+
+    .load-option:active { opacity: 0.7; }
+
+    .load-option.selected {
+      border-color: #FF6D00;
+      background: rgba(255, 109, 0, 0.08);
+    }
+
+    .load-icon  { font-size: 26px; line-height: 1; }
+    .load-label { color: #1A1A2E; font-weight: 700; font-size: 14px; }
+    .load-desc  { color: #6B7280; font-size: 11px; }
+
+    .price-wrapper {
+      display: flex;
+      align-items: center;
+      background: #FFFFFF;
+      border: 2px solid #E8EDF2;
+      border-radius: 16px;
+      transition: border-color 0.2s;
+    }
+
+    .price-wrapper:focus-within { border-color: #FF6D00; }
+    .price-wrapper.error         { border-color: #FF6D00; }
+
+    .price-prefix {
+      padding: 18px 4px 18px 18px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #8896A5;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .price-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 18px 18px 18px 6px;
+      color: #1A1A2E;
+      font-size: 28px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+      min-width: 0;
+    }
+
+    .price-input::placeholder {
+      color: #E8EDF2;
+      font-weight: 400;
+      font-size: 18px;
+    }
+
+    .price-input::-webkit-inner-spin-button,
+    .price-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .price-input { -moz-appearance: textfield; }
+
+    .price-note {
+      font-size: 13px;
+      color: #6B7280;
+      margin-top: 8px;
+    }
+
+    .price-error {
+      font-size: 13px;
+      color: #D32F2F;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .btn-post {
+      display: block;
+      width: 100%;
+      background: #FF6D00;
+      color: #1A1A2E;
+      border: none;
+      border-radius: 18px;
+      padding: 22px;
+      font-size: 18px;
+      font-weight: 800;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      margin-top: 28px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-post:active { opacity: 0.84; transform: scale(0.98); }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -266,6 +522,7 @@
       'sb_publishable_Da9LJuPKvJoqv_yojX5OSA_oQie51hs'
     );
   </script>
+  <script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBpqNNt-ILFT4vGfTNsBGbe9solN5a1Kkk&libraries=places&callback=initAutocomplete"></script>
 </head>
 <body>
 <div class="page">
@@ -286,23 +543,94 @@
     <a href="job-status.html" class="active-job-btn">View Job →</a>
   </div>
 
-  <a href="job-post.html" class="cta-btn" id="cta-bakkie">I NEED A BAKKIE 🚛</a>
+  <!-- Post-job form — shown when the trader has no active job.
+       Markup mirrors job-post.html; logic is shared via job-post-form.js. -->
+  <div id="post-form" style="display:none">
+    <div class="form-title">Post a job</div>
 
-  <div class="info-card">
-    <span class="info-card-icon">📍</span>
-    <div class="info-card-text">
-      <div class="info-card-place">Tshwane Fresh Produce Market</div>
-      <div class="info-card-tagline">Post a job, get a bakkie in minutes</div>
+    <!-- Route card -->
+    <div class="route-card">
+      <!-- Pickup row — display-only, not submitted -->
+      <div class="route-row">
+        <div class="route-dot-col">
+          <div class="route-dot route-dot--pickup"></div>
+          <div class="route-connector-line"></div>
+        </div>
+        <div class="route-row-body">
+          <span class="route-row-label">Pickup</span>
+          <span class="route-row-value">Tshwane Fresh Produce Market</span>
+        </div>
+      </div>
+      <!-- Drop-off row — Places-bound input -->
+      <div class="route-row">
+        <div class="route-dot-col">
+          <div class="route-dot route-dot--dropoff"></div>
+        </div>
+        <div class="route-row-body">
+          <span class="route-row-label">Drop-off</span>
+          <input
+            type="text"
+            id="address-input"
+            class="address-input"
+            placeholder="Start typing your delivery address…"
+            autocomplete="off"
+          >
+        </div>
+      </div>
     </div>
-  </div>
+    <p class="route-hint">More pickup areas coming soon</p>
+    <input type="hidden" id="area-input">
+    <input type="hidden" id="lat-input">
+    <input type="hidden" id="lng-input">
 
-  <div class="section">
-    <div class="section-label">Recent Trips</div>
-    <div class="trips-list" id="trips-list"></div>
+    <!-- Price suggestion (shown after address selected) -->
+    <div id="price-suggestion" style="display:none" class="price-suggestion-banner">
+      <p class="suggestion-label">Suggested price for this area</p>
+      <p class="suggestion-price" id="suggestion-amount">R0</p>
+      <p class="suggestion-note">You can edit this below</p>
+    </div>
+
+    <!-- Load size -->
+    <label class="field-label">Load Size</label>
+    <div class="load-size-options">
+      <button type="button" class="load-option" data-size="small" onclick="selectLoadSize('small')">
+        <span class="load-icon">📦</span>
+        <span class="load-label">Small</span>
+        <span class="load-desc">Bags & boxes</span>
+      </button>
+      <button type="button" class="load-option" data-size="medium" onclick="selectLoadSize('medium')">
+        <span class="load-icon">🛒</span>
+        <span class="load-label">Medium</span>
+        <span class="load-desc">Half bakkie</span>
+      </button>
+      <button type="button" class="load-option" data-size="large" onclick="selectLoadSize('large')">
+        <span class="load-icon">🚛</span>
+        <span class="load-label">Large</span>
+        <span class="load-desc">Full bakkie</span>
+      </button>
+    </div>
+
+    <!-- Price -->
+    <label class="field-label">Your Offer</label>
+    <div class="price-wrapper" id="price-wrapper">
+      <span class="price-prefix">R</span>
+      <input
+        type="number"
+        class="price-input"
+        id="price-input"
+        inputmode="numeric"
+        min="1"
+        placeholder="0"
+      >
+    </div>
+    <p class="price-note">Drivers can accept or counter your offer</p>
+    <p class="price-error" id="price-error" style="display:none"></p>
+
+    <button class="btn-post" id="btn-post" onclick="postJob()">POST MY JOB</button>
   </div>
 
   <div class="market-name">
-    <a href="trader-history.html" style="color:#6B7280;text-decoration:none;display:block;margin-bottom:8px">Trip history →</a>
+    <a href="trader-history.html" style="color:#6B7280;text-decoration:none;display:block;margin-bottom:8px">View recent trips →</a>
     Tshwane Fresh Produce Market
   </div>
 
@@ -328,15 +656,23 @@
 
     function renderActiveJob(activeJob) {
       if (!activeJob) {
+        // No active job → show the posting form as the main content.
         document.getElementById('active-job-card').style.display = 'none';
-        document.getElementById('cta-bakkie').style.display      = '';
+        document.getElementById('post-form').style.display       = '';
         return;
       }
       document.getElementById('active-job-status').textContent  = STATUS_LABELS[activeJob.status] || activeJob.status;
       document.getElementById('active-job-address').textContent = activeJob.address || '';
       document.getElementById('active-job-card').style.display  = 'block';
-      document.getElementById('cta-bakkie').style.display       = 'none';
+      document.getElementById('post-form').style.display        = 'none';
     }
+
+    // Called by the shared form (job-post-form.js) after a successful post, so
+    // we can switch to the active-job view in place rather than reloading.
+    window.onJobPosted = function (job) {
+      renderActiveJob(job);
+      if (job && job.id) setupRealtime(job.id);
+    };
 
     // Returns null (and marks completed in Supabase) if the job has been stuck
     // in on_the_way/in_progress for more than 8 hours; otherwise returns the job.
@@ -456,43 +792,12 @@
       const activeJob = await autoCompleteIfStale(rawActiveJob);
       renderActiveJob(activeJob);
       if (activeJob) setupRealtime(activeJob.id);
-
-      // Recent completed trips
-      const listEl = document.getElementById('trips-list');
-      const { data: trips } = await supabase
-        .from('jobs')
-        .select('area, offer_price, counter_price, completed_at')
-        .eq('trader_id', user.id).eq('status', 'completed')
-        .not('completed_at', 'is', null)
-        .order('completed_at', { ascending: false }).limit(10);
-
-      if (!trips || trips.length === 0) {
-        listEl.innerHTML = '<div class="empty-state">No trips yet</div>';
-      } else {
-        listEl.innerHTML = '';
-        trips.forEach(trip => {
-          const price = trip.counter_price || trip.offer_price;
-          const date  = trip.completed_at
-            ? new Date(trip.completed_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })
-            : '';
-          const card = document.createElement('div');
-          card.className = 'trip-card';
-          card.innerHTML = `
-            <span class="trip-icon">📦</span>
-            <div class="trip-meta">
-              <div class="trip-area">${trip.area ?? '—'}</div>
-              <div class="trip-load">${date}</div>
-            </div>
-            <div class="trip-price">R${price ?? '0'}</div>
-          `;
-          listEl.appendChild(card);
-        });
-      }
     }
 
     loadPage();
   </script>
 
+  <script src="job-post-form.js"></script>
   <script src="notifications.js"></script>
 </body>
 </html>
