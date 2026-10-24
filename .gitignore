@@ -1,2 +1,16 @@
 android/bakkiego-release.keystore
 *.keystore
+
+# Dependencies
+node_modules/
+
+# OS / editor
+.DS_Store
+.vscode/
+android/.idea/
+
+# Supabase CLI local state
+supabase/.temp/
+
+# Firebase config (keep out of repo)
+android/app/google-services.json
