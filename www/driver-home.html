@@ -522,6 +522,13 @@
 <script>
 const user = JSON.parse(localStorage.getItem('user') || 'null');
 if (!user) { window.location.replace('login.html'); }
+// Also require a Supabase Auth session that belongs to the saved user.
+supabase.auth.getSession().then(({ data: { session } }) => {
+  if (!session || session.user.id !== user?.auth_id) {
+    localStorage.removeItem('user');
+    window.location.replace('login.html');
+  }
+});
 
 let isOnline = localStorage.getItem('driver_online') === 'true';
 
@@ -899,7 +906,8 @@ function timeAgo(ts) {
   return `${Math.floor(diffMs / 86400000)}d ago`;
 }
 
-function logout() {
+async function logout() {
+  try { await supabase.auth.signOut(); } catch (e) { console.warn('Sign out failed:', e); }
   localStorage.removeItem('user');
   window.location.href = 'login.html';
 }

@@ -407,6 +407,13 @@
 // Auth guard
 const _u = JSON.parse(localStorage.getItem('user') || 'null');
 if (!_u) { window.location.replace('login.html'); }
+// Also require a Supabase Auth session that belongs to the saved user.
+supabase.auth.getSession().then(({ data: { session } }) => {
+  if (!session || session.user.id !== _u?.auth_id) {
+    localStorage.removeItem('user');
+    window.location.replace('login.html');
+  }
+});
 </script>
 <script src="job-post-form.js"></script>
 </body>

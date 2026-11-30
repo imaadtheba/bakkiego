@@ -167,6 +167,13 @@
 <script>
 const user = JSON.parse(localStorage.getItem('user') || 'null');
 if (!user) { window.location.replace('login.html'); }
+// Also require a Supabase Auth session that belongs to the saved user.
+supabase.auth.getSession().then(({ data: { session } }) => {
+  if (!session || session.user.id !== user?.auth_id) {
+    localStorage.removeItem('user');
+    window.location.replace('login.html');
+  }
+});
 
 async function loadHistory() {
   const { data: trips } = await supabase

@@ -406,11 +406,26 @@
       }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    (function() {
+    window.supabase = window.supabase.createClient(
+      'https://jtemxqxzgdboxknpfesb.supabase.co',
+      'sb_publishable_Da9LJuPKvJoqv_yojX5OSA_oQie51hs'
+    );
+  </script>
+  <script>
+    (async function() {
       try {
         const u = JSON.parse(localStorage.getItem('user') || 'null');
         if (u && u.id && u.role) {
+          // Saved user only counts if there's a matching Supabase Auth session.
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session || session.user.id !== u.auth_id) {
+            console.log('[BakkieGo] No Supabase session — sending to login');
+            localStorage.removeItem('user');
+            window.location.replace('login.html');
+            return;
+          }
           console.log('[BakkieGo] Session found (role=' + u.role + ') — skipping landing page');
           window.location.replace(u.role === 'driver' ? 'driver-home.html' : 'trader-home.html');
         } else {

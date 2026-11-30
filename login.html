@@ -223,22 +223,41 @@
       flex-direction: column;
       gap: 12px;
     }
+
+    /* ── OTP code screen ── */
+    .otp-input {
+      font-size: 24px;
+      letter-spacing: 0.4em;
+      text-align: center;
+    }
+
+    .form-error {
+      color: #DC2626;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .form-error:empty { display: none; }
+
+    .link-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #1B4332;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 8px 0;
+    }
+    .link-btn:disabled { color: #8896A5; cursor: default; }
   </style>
-  <script>
-    (function() {
-      try {
-        const u = JSON.parse(localStorage.getItem('user') || 'null');
-        if (u && u.id && u.role) {
-          console.log('[BakkieGo] Session found (role=' + u.role + ') — skipping login');
-          window.location.replace(u.role === 'driver' ? 'driver-home.html' : 'trader-home.html');
-        } else {
-          console.log('[BakkieGo] No session — showing login');
-        }
-      } catch (e) {
-        console.warn('[BakkieGo] Session check failed:', e);
-      }
-    })();
-  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     window.supabase = window.supabase.createClient(
@@ -271,7 +290,8 @@
             inputmode="tel"
             autocomplete="tel"
           >
-          <button class="btn-primary" id="phone-btn" onclick="handleContinue()">Continue</button>
+          <p class="form-error" id="phone-error"></p>
+          <button class="btn-primary" id="phone-btn" onclick="handleContinue()">Send code</button>
         </div>
       </div>
 
@@ -306,10 +326,42 @@
     </div>
   </div>
 
+  <!-- ── SMS code entry ── -->
+  <div id="code-screen" style="display:none">
+    <div class="wrap">
+      <div class="login-section">
+        <div class="logo">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+            <div style="width:40px;height:40px;background:#FF6D00;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">🚛</div>
+            <span style="font-size:24px;font-weight:800;color:#1A1A2E">BakkieGo</span>
+          </div>
+        </div>
+        <p class="tagline">Enter the 6-digit code we sent to <strong id="code-phone"></strong></p>
+        <div class="field-stack">
+          <input
+            type="text"
+            id="otp"
+            class="text-input otp-input"
+            placeholder="••••••"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+          >
+          <p class="form-error" id="code-error"></p>
+          <button class="btn-primary" id="verify-btn" onclick="handleVerify()">Verify</button>
+          <div class="link-row">
+            <button class="link-btn" id="resend-btn" onclick="handleResend()">Resend code</button>
+            <button class="link-btn" onclick="changeNumber()">Change number</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ── New user signup ── -->
   <div id="signup-screen">
     <div class="signup-wrap">
-      <button class="back-link" onclick="showPhoneScreen()">← Back</button>
+      <button class="back-link" onclick="cancelSignup()">← Back</button>
       <div class="logo">
         <h1><span class="bakkie">Bakkie</span><span class="go">Go</span></h1>
         <p style="margin-top:8px;font-size:16px;color:#6B7280">Create your account</p>
@@ -345,46 +397,232 @@
   </div>
 
 <script>
-  let signupRole   = null;
-  let pendingPhone = null;
+  // Keep in step with "SMS OTP Expiry" in Supabase → Authentication → Providers → Phone.
+  const OTP_EXPIRY_SECONDS = 60;
+  const RESEND_WAIT_SECONDS = 60;
+  const MAX_WRONG_CODES = 5;
 
-  /* ── Phone lookup ── */
+  let signupRole    = null;
+  let pendingPhone  = null;   // +27… number the code was sent to
+  let verifiedPhone = null;   // +27… number confirmed by Supabase Auth
+  let codeSentAt    = 0;
+  let wrongCodes    = 0;
+  let resendTimer   = null;
+
+  function setError(id, message) {
+    document.getElementById(id).textContent = message || '';
+  }
+
+  function flashField(el) {
+    el.classList.add('error'); el.focus();
+    setTimeout(() => el.classList.remove('error'), 1200);
+  }
+
+  // Any SA mobile format → +27XXXXXXXXX, or null if it isn't one.
+  function toE164(raw) {
+    let d = raw.replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.length === 10 && d.startsWith('0')) d = '27' + d.slice(1);
+    else if (d.length === 9 && !d.startsWith('0')) d = '27' + d;
+    return /^27\d{9}$/.test(d) ? '+' + d : null;
+  }
+
+  function formatForDisplay(e164) {
+    const d = e164.replace(/\D/g, '');   // 27821234567
+    return `+27 ${d.slice(2, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  }
+
+  function isRateLimited(error) {
+    return error?.status === 429 || /rate_limit|too many/i.test(`${error?.code} ${error?.message}`);
+  }
+
+  function showScreen(name) {
+    document.getElementById('phone-screen').style.display  = name === 'phone'  ? ''     : 'none';
+    document.getElementById('code-screen').style.display   = name === 'code'   ? ''     : 'none';
+    document.getElementById('signup-screen').style.display = name === 'signup' ? 'flex' : 'none';
+  }
+
+  /* ── Screen 1: send code ── */
   async function handleContinue() {
     const phoneEl = document.getElementById('phone');
-    const phone   = phoneEl.value.trim();
+    const raw     = phoneEl.value.trim();
+    const phone   = toE164(raw);
+    setError('phone-error', '');
 
     if (!phone) {
-      phoneEl.classList.add('error'); phoneEl.focus();
-      setTimeout(() => phoneEl.classList.remove('error'), 1200); return;
+      setError('phone-error', 'Enter a valid South African mobile number, e.g. 082 123 4567.');
+      flashField(phoneEl); return;
     }
 
     const btn = document.getElementById('phone-btn');
-    btn.disabled = true; btn.textContent = 'Checking…';
+    btn.disabled = true; btn.textContent = 'Sending code…';
 
     try {
-      const { data: user } = await supabase
-        .from('users').select('*').eq('phone', phone).maybeSingle();
+      const { error } = await supabase.auth.signInWithOtp({ phone });
+      if (error) throw error;
 
-      if (user) {
-        localStorage.setItem('lastPhone', phone);
-        localStorage.setItem('user', JSON.stringify(user));
-        await redirectUser(user);
-      } else {
-        pendingPhone = phone;
-        document.getElementById('phone-screen').style.display   = 'none';
-        document.getElementById('signup-screen').style.display  = 'flex';
-        btn.disabled = false; btn.textContent = 'Continue';
-      }
+      localStorage.setItem('lastPhone', raw);
+      pendingPhone = phone;
+      codeSentAt   = Date.now();
+      wrongCodes   = 0;
+      document.getElementById('code-phone').textContent = formatForDisplay(phone);
+      document.getElementById('otp').value = '';
+      setError('code-error', '');
+      document.getElementById('verify-btn').disabled = false;
+      showScreen('code');
+      startResendTimer();
+      setTimeout(() => document.getElementById('otp').focus(), 100);
     } catch (err) {
-      console.error('Phone check error:', err);
-      btn.disabled = false; btn.textContent = 'Continue';
-      alert('Something went wrong. Please try again.');
+      console.error('Send code error:', err);
+      setError('phone-error', isRateLimited(err)
+        ? 'Too many attempts. Please wait a few minutes and try again.'
+        : 'We couldn\'t send a code. Check the number and your connection, then try again.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send code';
     }
   }
 
+  /* ── Screen 2: verify code ── */
+  let verifying = false;
+  async function handleVerify() {
+    if (verifying) return;
+    verifying = true;
+    try { await verifyCode(); } finally { verifying = false; }
+  }
+
+  async function verifyCode() {
+    const otpEl = document.getElementById('otp');
+    const token = otpEl.value.replace(/\D/g, '');
+    setError('code-error', '');
+
+    if (token.length !== 6) {
+      setError('code-error', 'Enter the 6-digit code from the SMS.');
+      flashField(otpEl); return;
+    }
+    if (wrongCodes >= MAX_WRONG_CODES) {
+      setError('code-error', 'Too many wrong attempts. Tap "Resend code" to get a new code.');
+      return;
+    }
+
+    const btn = document.getElementById('verify-btn');
+    btn.disabled = true; btn.textContent = 'Verifying…';
+
+    const { error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token, type: 'sms' });
+
+    if (error) {
+      console.error('Verify code error:', error.code || error.message);
+      btn.disabled = false; btn.textContent = 'Verify';
+      setError('code-error', verifyErrorMessage(error));
+      if (wrongCodes >= MAX_WRONG_CODES) btn.disabled = true;
+      otpEl.select();
+      return;
+    }
+
+    btn.textContent = 'Signing in…';
+    try {
+      await afterVerified();
+    } catch (err) {
+      console.error('Account lookup error:', err);
+      btn.disabled = false; btn.textContent = 'Verify';
+      setError('code-error', 'Your code was accepted, but we couldn\'t load your account. Please try again.');
+    }
+  }
+
+  function verifyErrorMessage(error) {
+    if (isRateLimited(error)) {
+      return 'Too many attempts. Please wait a few minutes, then request a new code.';
+    }
+    // Supabase uses the same error for a wrong code and an expired one,
+    // so use the time since sending to tell them apart.
+    if (error.code === 'otp_expired' || /expired|invalid/i.test(error.message || '')) {
+      if (Date.now() - codeSentAt > OTP_EXPIRY_SECONDS * 1000) {
+        return 'This code has expired. Tap "Resend code" to get a new one.';
+      }
+      wrongCodes++;
+      if (wrongCodes >= MAX_WRONG_CODES) {
+        return 'Too many wrong attempts. Tap "Resend code" to get a new code.';
+      }
+      const left = MAX_WRONG_CODES - wrongCodes;
+      return `That code is wrong. Check the SMS and try again (${left} ${left === 1 ? 'try' : 'tries'} left).`;
+    }
+    return 'We couldn\'t check your code. Check your connection and try again.';
+  }
+
+  async function handleResend() {
+    const btn = document.getElementById('resend-btn');
+    btn.disabled = true;
+    setError('code-error', '');
+
+    const { error } = await supabase.auth.signInWithOtp({ phone: pendingPhone });
+    if (error) {
+      console.error('Resend code error:', error.code || error.message);
+      setError('code-error', isRateLimited(error)
+        ? 'Too many attempts. Please wait a few minutes before requesting another code.'
+        : 'We couldn\'t send a new code. Check your connection and try again.');
+    } else {
+      codeSentAt = Date.now();
+      wrongCodes = 0;
+      document.getElementById('verify-btn').disabled = false;
+      document.getElementById('otp').value = '';
+      setError('code-error', '');
+    }
+    startResendTimer();
+  }
+
+  function startResendTimer() {
+    const btn = document.getElementById('resend-btn');
+    let left = RESEND_WAIT_SECONDS;
+    clearInterval(resendTimer);
+    btn.disabled = true;
+    btn.textContent = `Resend code (${left}s)`;
+    resendTimer = setInterval(() => {
+      left--;
+      if (left <= 0) {
+        clearInterval(resendTimer);
+        btn.disabled = false;
+        btn.textContent = 'Resend code';
+      } else {
+        btn.textContent = `Resend code (${left}s)`;
+      }
+    }, 1000);
+  }
+
+  function changeNumber() {
+    clearInterval(resendTimer);
+    pendingPhone = null;
+    setError('code-error', '');
+    showScreen('phone');
+    document.getElementById('phone').focus();
+  }
+
+  /* ── After verification: find (and link) the account, or sign up ── */
+  async function afterVerified() {
+    const { data, error } = await supabase.rpc('link_current_user');
+    if (error) throw error;
+
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row && row.id) {
+      localStorage.setItem('user', JSON.stringify(row));
+      await redirectUser(row);
+      return;
+    }
+
+    // No account for this number yet → sign up.
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('No session after verification');
+    verifiedPhone = '+' + String(session.user.phone || '').replace(/\D/g, '');
+    clearInterval(resendTimer);
+    showScreen('signup');
+  }
+
+  async function cancelSignup() {
+    await supabase.auth.signOut().catch(() => {});
+    verifiedPhone = null;
+    showPhoneScreen();
+  }
+
   function showPhoneScreen() {
-    document.getElementById('signup-screen').style.display = 'none';
-    document.getElementById('phone-screen').style.display  = '';
+    showScreen('phone');
     signupRole = null;
     document.getElementById('signup-card-trader').classList.remove('selected', 'dimmed');
     document.getElementById('signup-card-driver').classList.remove('selected', 'dimmed');
@@ -442,9 +680,19 @@
     btn.disabled = true; btn.textContent = 'Creating account…';
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Your login has expired. Please verify your number again.');
+        showPhoneScreen(); return;
+      }
+
       const { data: user, error } = await supabase
         .from('users')
-        .insert({ phone: pendingPhone, name, role: signupRole, ...vehicleData })
+        .insert({
+          phone: verifiedPhone,
+          auth_id: session.user.id,
+          name, role: signupRole, ...vehicleData,
+        })
         .select().single();
 
       if (error) throw error;
@@ -473,9 +721,38 @@
   document.getElementById('phone').addEventListener('keydown', e => {
     if (e.key === 'Enter') handleContinue();
   });
+  document.getElementById('otp').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleVerify();
+  });
+  document.getElementById('otp').addEventListener('input', e => {
+    if (e.target.value.replace(/\D/g, '').length === 6) handleVerify();
+  });
 
   const lastPhone = localStorage.getItem('lastPhone');
   if (lastPhone) document.getElementById('phone').value = lastPhone;
+
+  /* ── Existing session? Skip login, or finish setting up the account ── */
+  (async function checkSession() {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const saved = JSON.parse(localStorage.getItem('user') || 'null');
+
+      if (!session) {
+        if (saved) localStorage.removeItem('user');
+        console.log('[BakkieGo] No session — showing login');
+        return;
+      }
+      if (saved && saved.id && saved.role && saved.auth_id === session.user.id) {
+        console.log('[BakkieGo] Session found (role=' + saved.role + ') — skipping login');
+        window.location.replace(saved.role === 'driver' ? 'driver-home.html' : 'trader-home.html');
+        return;
+      }
+      // Verified with Supabase but not finished here (e.g. closed the app mid-signup).
+      await afterVerified();
+    } catch (e) {
+      console.warn('[BakkieGo] Session check failed:', e);
+    }
+  })();
 </script>
 
 </body>
