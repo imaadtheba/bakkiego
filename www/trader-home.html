@@ -380,6 +380,39 @@
     .route-card .address-input:focus { border-color: transparent; }
     .route-card .address-input.error { border-color: transparent; }
 
+    /* ── Drop-off question (top of the trader form) ── */
+    .dropoff-title {
+      display: block;
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.3px;
+      color: #1B4332;
+      margin-bottom: 14px;
+    }
+
+    .dropoff-field { position: relative; }
+
+    .dropoff-field-dot {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .dropoff-input {
+      font-size: 18px;
+      font-weight: 600;
+      padding: 20px 20px 20px 44px;
+      border-color: #1B4332;
+      box-shadow: 0 4px 14px rgba(27, 67, 50, 0.08);
+    }
+
+    .route-card--summary { margin-top: 14px; }
+
+    .route-row-value--pending { color: #8896A5; font-weight: 500; }
+
     .price-suggestion-banner {
       background: #F0FFF4;
       border: 1px solid #FF6D00;
@@ -544,13 +577,24 @@
   </div>
 
   <!-- Post-job form — shown when the trader has no active job.
-       Markup mirrors job-post.html; logic is shared via job-post-form.js. -->
+       Field IDs match job-post.html; logic is shared via job-post-form.js. -->
   <div id="post-form" style="display:none">
-    <div class="form-title">Post a job</div>
 
-    <!-- Route card -->
-    <div class="route-card">
-      <!-- Pickup row — display-only, not submitted -->
+    <!-- Drop-off address — the first and main question -->
+    <label class="dropoff-title" for="address-input">Where are we delivering?</label>
+    <div class="dropoff-field">
+      <span class="route-dot route-dot--dropoff dropoff-field-dot"></span>
+      <input
+        type="text"
+        id="address-input"
+        class="address-input dropoff-input"
+        placeholder="Enter delivery address"
+        autocomplete="off"
+      >
+    </div>
+
+    <!-- Route card — market pickup, then the drop-off chosen above -->
+    <div class="route-card route-card--summary">
       <div class="route-row">
         <div class="route-dot-col">
           <div class="route-dot route-dot--pickup"></div>
@@ -561,20 +605,13 @@
           <span class="route-row-value">Tshwane Fresh Produce Market</span>
         </div>
       </div>
-      <!-- Drop-off row — Places-bound input -->
       <div class="route-row">
         <div class="route-dot-col">
           <div class="route-dot route-dot--dropoff"></div>
         </div>
         <div class="route-row-body">
           <span class="route-row-label">Drop-off</span>
-          <input
-            type="text"
-            id="address-input"
-            class="address-input"
-            placeholder="Start typing your delivery address…"
-            autocomplete="off"
-          >
+          <span class="route-row-value route-row-value--pending" id="route-dropoff">Not set yet</span>
         </div>
       </div>
     </div>
@@ -653,6 +690,21 @@
       localStorage.removeItem('user');
       window.location.href = 'login.html';
     }
+
+    // Show the drop-off address in the route card under the address field.
+    // Google Places fills the input without firing an event, so re-read it
+    // shortly after any interaction.
+    (function mirrorDropoff() {
+      const input = document.getElementById('address-input');
+      const out   = document.getElementById('route-dropoff');
+      const update = () => {
+        const value = input.value.trim();
+        out.textContent = value || 'Not set yet';
+        out.classList.toggle('route-row-value--pending', !value);
+      };
+      ['input', 'change', 'keyup', 'focus', 'blur'].forEach(evt =>
+        input.addEventListener(evt, () => setTimeout(update, 300)));
+    })();
 
     const STATUS_LABELS = {
       posted:      'Waiting for a driver',

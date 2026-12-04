@@ -415,6 +415,27 @@
   </script>
   <script>
     (async function() {
+      // Native app: never show the landing page. Go straight to home or login.
+      if (window.Capacitor?.isNativePlatform?.()) {
+        document.documentElement.style.visibility = 'hidden';   // avoid a flash of the landing page
+        try {
+          const u = JSON.parse(localStorage.getItem('user') || 'null');
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session && u && u.id && u.role && u.auth_id === session.user.id) {
+            console.log('[BakkieGo] Native: session found (role=' + u.role + ') — going home');
+            window.location.replace(u.role === 'driver' ? 'driver-home.html' : 'trader-home.html');
+            return;
+          }
+          if (u) localStorage.removeItem('user');
+        } catch (e) {
+          console.warn('[BakkieGo] Native session check failed:', e);
+        }
+        console.log('[BakkieGo] Native: no session — going to login');
+        window.location.replace('login.html');
+        return;
+      }
+
+      // Website: keep the landing page for visitors who aren't logged in.
       try {
         const u = JSON.parse(localStorage.getItem('user') || 'null');
         if (u && u.id && u.role) {
